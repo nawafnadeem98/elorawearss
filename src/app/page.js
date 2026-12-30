@@ -5,6 +5,9 @@ import { prisma } from '@/lib/prisma';
 import NewsletterForm from '@/components/NewsletterForm';
 import { previewProducts } from '@/lib/preview-catalog';
 
+// Refresh the prerendered homepage so admin product changes appear without a rebuild.
+export const revalidate = 60;
+
 export default async function Home() {
   let arrivals = [];
   if(process.env.DATABASE_URL)try {
