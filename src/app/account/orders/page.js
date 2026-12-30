@@ -1,0 +1,4 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {Header,Footer} from '@/components/StoreShell';
+export default function AccountOrders(){const [items,setItems]=useState([]);const [message,setMessage]=useState('Loading orders...');useEffect(()=>{fetch('/api/account/orders').then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);setItems(d.items||[]);setMessage('')}).catch(e=>setMessage(e.message));},[]);return <><Header/><main><section className="section"><div className="shell"><div className="eyebrow">Your ELORA account</div><h1 className="serif" style={{fontSize:'58px'}}>Order History</h1>{message&&<p>{message}</p>}{items.map(o=><article className="review" key={o.id}><strong><a href={`/account/orders/${o.id}`}>{o.orderNumber}</a></strong><p>{o.status} · Rs. {Number(o.total).toLocaleString()}</p></article>)}{!message&&!items.length&&<p>You have not placed any orders yet.</p>}</div></section></main><Footer/></>}

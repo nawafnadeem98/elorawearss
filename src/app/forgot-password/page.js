@@ -1,0 +1,4 @@
+'use client';
+import {useState} from 'react';
+import { Header, Footer } from '@/components/StoreShell';
+export default function ForgotPassword(){const [message,setMessage]=useState('');async function submit(e){e.preventDefault();const email=new FormData(e.currentTarget).get('email');const r=await fetch('/api/auth/forgot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});const d=await r.json();setMessage(d.error||'Recovery request recorded.');}return <><Header/><main><section className="section auth-section"><div className="shell"><form className="auth-form" onSubmit={submit}><div className="eyebrow">Account recovery</div><h1 className="serif">Reset password</h1><input required type="email" name="email" placeholder="Email address"/><button className="button" type="submit">Request Reset</button>{message&&<p role="status">{message}</p>}</form></div></section></main><Footer/></>}

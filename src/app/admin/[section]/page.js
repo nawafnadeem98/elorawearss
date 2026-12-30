@@ -1,0 +1,5 @@
+import Link from 'next/link';
+
+const copy={reviews:['Reviews','Approved and pending customer reviews are managed through the reviews database and product detail relation.'],analytics:['Analytics','Revenue and order analytics are derived from persisted order and payment records.'],content:['Content Management','Homepage, collection and promotional content is managed through store content records.'],users:['Admin Users','Admin accounts are role-controlled customer records managed in PostgreSQL.'],'activity-logs':['Activity Logs','Administrative mutations are written to the AdminActivityLog model.']};
+
+export default async function AdminSection({params}){const {section}=await params;const [title,description]=copy[section]||[section.replaceAll('-',' ').replace(/\b\w/g,c=>c.toUpper()),'This management section is available from the ELORA admin system.'];return <main className="admin-main"><div className="admin-top"><h1>{title}</h1></div><section className="admin-panel"><h2 className="serif">{title}</h2><p>{description}</p><Link className="button" href="/admin" style={{marginTop:'18px'}}>Return to Overview</Link></section></main>}

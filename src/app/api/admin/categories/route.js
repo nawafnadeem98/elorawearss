@@ -1,0 +1,7 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin';
+
+export async function GET(request){if(!await requireAdmin(request))return NextResponse.json({error:'Forbidden'},{status:403});if(!process.env.DATABASE_URL)return NextResponse.json({items:[],databaseConfigured:false});try{const items=await prisma.category.findMany({include:{products:{select:{id:true}}},orderBy:{name:'asc'}});return NextResponse.json({items,databaseConfigured:true});}catch{return NextResponse.json({items:[],databaseConfigured:false},{status:503});}}
+export async function POST(request){const admin=await requireAdmin(request);if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});if(!process.env.DATABASE_URL)return NextResponse.json({error:'PostgreSQL DATABASE_URL is required to create categories.'},{status:503});const parsed=z.object({name:z.string().min(2),slug:z.string().regex(/^[a-z0-9-]+$/),description:z.string().optional()}).safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Invalid category.'},{status:400});try{const item=await prisma.category.create({data:{name:parsed.data.name,slug:parsed.data.slug,description:parsed.data.description}});await prisma.adminActivityLog.create({data:{userId:admin.sub,action:'CREATE',entity:'CATEGORY',entityId:item.id}});return NextResponse.json({ok:true,item},{status:201});}catch{return NextResponse.json({error:'Category could not be created.'},{status:409});}}

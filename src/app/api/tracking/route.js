@@ -1,0 +1,4 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+export async function POST(request){const parsed=z.object({orderNumber:z.string().min(4),email:z.string().email()}).safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Enter the order number and email.'},{status:400});try{const order=await prisma.order.findFirst({where:{orderNumber:parsed.data.orderNumber,contactEmail:{equals:parsed.data.email,mode:'insensitive'}},include:{payments:true}});if(!order)return NextResponse.json({error:'No matching order was found.'},{status:404});return NextResponse.json({orderNumber:order.orderNumber,status:order.status,trackingNumber:order.trackingNumber,paymentStatus:order.payments[0]?.status||'PENDING'});}catch{return NextResponse.json({error:'Tracking is unavailable.'},{status:503});}}

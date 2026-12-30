@@ -1,0 +1,8 @@
+'use client';
+import { useState } from 'react';
+
+export default function AuthForm({mode='login'}){
+ const [loading,setLoading]=useState(false);const [message,setMessage]=useState('');
+ async function submit(event){event.preventDefault();setLoading(true);setMessage('');const form=new FormData(event.currentTarget);const body=Object.fromEntries(form.entries());try{const response=await fetch(`/api/auth/${mode==='register'?'register':'login'}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to continue.');window.location.assign(mode==='register'?'/account':new URLSearchParams(window.location.search).get('next')||'/account');}catch(error){setMessage(error.message);}finally{setLoading(false)}}
+ return <form onSubmit={submit} className="auth-form"><div className="eyebrow">{mode==='register'?'Create your ELORA account':'Secure account access'}</div><h1 className="serif">{mode==='register'?'Welcome to ELORA':'Welcome back'}</h1>{mode==='register'&&<input name="name" required minLength="2" placeholder="Full name"/>}<input name="email" required type="email" placeholder="Email address"/><input name="password" required type="password" minLength="8" placeholder="Password"/> <button type="submit" className="button" disabled={loading}>{loading?'Please wait':'Continue'}</button>{message&&<p role="alert" className="form-error">{message}</p>}<a href={mode==='register'?'/login':'/register'}>{mode==='register'?'Already have an account? Sign in':'New to ELORA? Create an account'}</a></form>
+}

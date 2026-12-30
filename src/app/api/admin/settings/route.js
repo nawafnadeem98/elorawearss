@@ -1,0 +1,6 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin';
+export async function GET(request){if(!await requireAdmin(request))return NextResponse.json({error:'Forbidden'},{status:403});const item=await prisma.storeSetting.upsert({where:{id:'store'},update:{},create:{}});return NextResponse.json({item});}
+export async function PATCH(request){const admin=await requireAdmin(request);if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});const parsed=z.object({name:z.string().min(2),currency:z.string().min(3),shippingCharge:z.coerce.number().min(0),expressShippingCharge:z.coerce.number().min(0),freeShippingThreshold:z.coerce.number().min(0),taxRate:z.coerce.number().min(0).max(100)}).safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Invalid store settings.'},{status:400});await prisma.storeSetting.upsert({where:{id:'store'},update:parsed.data,create:{id:'store',...parsed.data}});if(admin.sub!=='bootstrap-admin')await prisma.adminActivityLog.create({data:{userId:admin.sub,action:'UPDATE',entity:'STORE_SETTINGS',entityId:'store'}});return NextResponse.json({ok:true});}

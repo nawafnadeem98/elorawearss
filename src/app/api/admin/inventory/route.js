@@ -1,0 +1,7 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin';
+
+export async function GET(request){if(!await requireAdmin(request))return NextResponse.json({error:'Forbidden'},{status:403});const items=await prisma.inventory.findMany({include:{variant:{include:{product:true}},adjustments:{orderBy:{createdAt:'desc'},take:5}},orderBy:{quantity:'asc'}});return NextResponse.json({items});}
+export async function PATCH(request){const admin=await requireAdmin(request);if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});const parsed=z.object({inventoryId:z.string().min(1),quantity:z.coerce.number().int().min(0),reason:z.string().min(3)}).safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Enter a valid quantity and reason.'},{status:400});await prisma.$transaction(async tx=>{const before=await tx.inventory.findUnique({where:{id:parsed.data.inventoryId}});if(!before)throw new Error('NOT_FOUND');await tx.inventory.update({where:{id:parsed.data.inventoryId},data:{quantity:parsed.data.quantity}});await tx.inventoryAdjustment.create({data:{inventoryId:parsed.data.inventoryId,quantity:parsed.data.quantity-before.quantity,reason:parsed.data.reason}});});await prisma.adminActivityLog.create({data:{userId:admin.sub,action:'ADJUST_STOCK',entity:'INVENTORY',entityId:parsed.data.inventoryId,metadata:{quantity:parsed.data.quantity,reason:parsed.data.reason}}});return NextResponse.json({ok:true});}

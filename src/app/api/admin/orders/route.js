@@ -1,0 +1,7 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin';
+
+export async function GET(request){if(!await requireAdmin(request))return NextResponse.json({error:'Forbidden'},{status:403});try{const items=await prisma.order.findMany({include:{items:true,payments:true,user:true},orderBy:{createdAt:'desc'}});return NextResponse.json({items});}catch{return NextResponse.json({error:'Orders unavailable.'},{status:503});}}
+export async function PATCH(request){const admin=await requireAdmin(request);if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});const parsed=z.object({id:z.string().min(1),status:z.enum(['PENDING','CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','REFUNDED']),trackingNumber:z.string().optional()}).safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Invalid order update.'},{status:400});try{const order=await prisma.order.update({where:{id:parsed.data.id},data:{status:parsed.data.status,trackingNumber:parsed.data.trackingNumber||undefined}});await prisma.adminActivityLog.create({data:{userId:admin.sub,action:'UPDATE_STATUS',entity:'ORDER',entityId:order.id,metadata:{status:parsed.data.status}}});return NextResponse.json({ok:true,order});}catch{return NextResponse.json({error:'Order update failed.'},{status:409});}}
